@@ -1,0 +1,21 @@
+# ============================================================================
+# RENDER BLUEPRINT — TALLER DE MOTOS (100% FREE TIER + NEON POSTGRESQL)
+# ============================================================================
+# Despliega un servicio web ligero en Render que sirve tanto la PWA compilada
+# como la API REST conectada a la base de datos separada en Neon.
+# Mientras no recibe tráfico durante 15 min entra en reposo y consume 0 horas
+# de la bolsa mensual gratuita de 750 horas de Render.
+
+services:
+  - type: web
+    name: taller-motos-service
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
