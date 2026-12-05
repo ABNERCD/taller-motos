@@ -13,12 +13,15 @@
  */
 
 import 'dotenv/config';
+import dns from 'node:dns';
 import express from 'express';
 import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+
+dns.setDefaultResultOrder('ipv4first');
 
 const { Pool } = pg;
 
@@ -30,17 +33,22 @@ const PORT = Number(process.env.PORT || 3001);
 const DATABASE_URL = process.env.DATABASE_URL?.trim() || '';
 const ACCESS_TOKEN = process.env.TALLER_ACCESS_TOKEN?.trim() || '';
 
+function createDbPool(rawUrl) {
+  if (!rawUrl) return null;
+  const parsed = new URL(rawUrl);
+  parsed.searchParams.delete('channel_binding');
+  parsed.searchParams.delete('sslmode');
+  return new Pool({
+    connectionString: parsed.toString(),
+    ssl: rawUrl.includes('localhost') ? false : { rejectUnauthorized: false },
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 15000
+  });
+}
+
 // Inicializar pool de conexiones hacia Neon (con SSL requerido en la nube)
-const pool = DATABASE_URL
-  ? new Pool({
-      connectionString: DATABASE_URL,
-      ssl: DATABASE_URL.includes('localhost')
-        ? false
-        : { rejectUnauthorized: false },
-      max: 5,
-      idleTimeoutMillis: 30000
-    })
-  : null;
+const pool = createDbPool(DATABASE_URL);
 
 /**
  * Crea automáticamente tablas, índices y funciones transaccionales en Neon
