@@ -2,12 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Ban,
+  Banknote,
   Calendar,
   Download,
   MinusCircle,
+  Package,
   RotateCcw,
+  Smartphone,
   TrendingUp,
   Wallet,
+  Wrench,
   X
 } from 'lucide-react';
 import { db } from '../db/localDb';
@@ -45,10 +49,6 @@ export const CorteView: React.FC = () => {
     [],
     []
   );
-  const refaccionesMap = useLiveQuery(async () => {
-    const all = await db.refacciones.toArray();
-    return new Map(all.map((r) => [r.id, r.nombre]));
-  }, [], new Map<string, string>());
 
   const movsDelDia = useMemo(
     () => movimientos.filter((m) => getLocalDateKey(m.fecha_hora) === selectedDate),
@@ -175,41 +175,45 @@ export const CorteView: React.FC = () => {
 
   const handleAnular = async (movId: string, desc: string) => {
     const ok = window.confirm(
-      `¿Seguro que deseas cancelar "${desc}"?\n\nLas refacciones usadas regresarán solas a tu inventario.`
+      `¿Cancelar "${desc}"?\n\nLas refacciones regresarán automáticamente a tu inventario.`
     );
     if (!ok) return;
-    await cancelarMovimiento(movId, 'Cancelado desde Mi Corte');
+    await cancelarMovimiento(movId, 'Cancelado desde Corte Diario');
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-4 pb-28 space-y-4">
-      {/* Cabecera clara */}
-      <div className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 pb-28 md:pb-12 space-y-3.5">
+      {/* Cabecera de Arqueo Diario */}
+      <section className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-            💰 Mi Dinero y Corte del Día
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-orange-600">
+            <Wallet className="h-3.5 w-3.5" />
+            <span>Arqueo de Caja</span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            Corte Diario y Flujo de Dinero
           </h1>
-          <p className="text-sm font-medium text-slate-600">
-            Cuánto debes tener en efectivo en el cajón y cuánto en el banco
+          <p className="text-xs sm:text-sm font-medium text-slate-500">
+            Efectivo real en cajón vs. transferencias bancarias descontando gastos y compras.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 min-h-12">
-            <Calendar className="h-4 w-4 text-orange-600" />
+          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 min-h-12 flex-1 sm:flex-initial">
+            <Calendar className="h-4 w-4 text-orange-600 shrink-0" />
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="text-sm font-extrabold text-slate-900 bg-transparent focus:outline-none"
+              className="text-sm font-extrabold text-slate-900 bg-transparent focus:outline-none w-full"
             />
             {selectedDate !== todayKey && (
               <button
                 type="button"
                 onClick={() => setSelectedDate(todayKey)}
-                className="text-xs font-black text-orange-800 bg-orange-100 px-2.5 py-1 rounded-lg"
+                className="text-xs font-black text-orange-800 bg-orange-100 px-2.5 py-1 rounded-lg shrink-0"
               >
-                Ver Hoy
+                Hoy
               </button>
             )}
           </div>
@@ -217,76 +221,84 @@ export const CorteView: React.FC = () => {
           <button
             type="button"
             onClick={() => setGastoOpen(true)}
-            className="min-h-12 px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-xs active:scale-95"
+            className="min-h-12 px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs active:scale-95 transition"
           >
-            <MinusCircle className="h-4 w-4" />
-            <span>Anotar Gasto</span>
+            <MinusCircle className="h-4 w-4 shrink-0" />
+            <span>Registrar Gasto</span>
           </button>
 
           <button
             type="button"
             onClick={() => void descargarRespaldoCSV()}
-            className="min-h-12 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs flex items-center gap-1.5 active:scale-95"
-            title="Descargar copia en Excel / CSV"
+            className="min-h-12 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition"
+            title="Exportar respaldo Excel / CSV"
           >
-            <Download className="h-4 w-4" />
-            <span>Excel</span>
+            <Download className="h-4 w-4 shrink-0" />
+            <span>CSV</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* 3 TARJETAS GRANDES DE DINERO */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <div className="rounded-3xl bg-slate-900 text-white p-5 shadow-md flex flex-col justify-between">
+      {/* 3 Tarjetas Principales: Total, Efectivo y Banco */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded-3xl carbon-header text-white p-5 shadow-md flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-300 text-xs font-extrabold uppercase tracking-wider">
-            <span>Dinero Total Disponible</span>
+            <span>Disponible Neto Total</span>
             <Wallet className="h-5 w-5 text-orange-400" />
           </div>
-          <p className="text-3xl sm:text-4xl font-black tabular-nums my-3">
+          <p className="text-3xl sm:text-4xl font-black tabular-nums my-2.5">
             {formatMXN(metricas.disponibleTotal)}
           </p>
           <p className="text-xs text-slate-300 font-medium">
-            Ventas + servicios cobrados hoy:{' '}
-            <strong className="text-white">{formatMXN(metricas.ingresosBrutos)}</strong>
+            Ventas + servicios brutos:{' '}
+            <strong className="text-white tabular-nums">
+              {formatMXN(metricas.ingresosBrutos)}
+            </strong>
           </p>
         </div>
 
-        <div className="rounded-3xl bg-emerald-50 border-2 border-emerald-300 p-5 space-y-2">
-          <span className="text-xs font-black uppercase tracking-wider text-emerald-900 block">
-            💵 Efectivo (Billetes y Monedas)
-          </span>
-          <p className="text-3xl sm:text-4xl font-black tabular-nums text-emerald-950">
+        <div className="rounded-3xl bg-white border border-slate-200/90 border-l-4 border-l-emerald-500 p-5 space-y-2 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider text-emerald-800">
+              Efectivo en Cajón
+            </span>
+            <Banknote className="h-5 w-5 text-emerald-600" />
+          </div>
+          <p className="text-3xl font-black tabular-nums text-slate-900">
             {formatMXN(metricas.efectivoNetoEnMano)}
           </p>
-          <div className="text-xs font-bold text-emerald-900/80 space-y-1 pt-2 border-t border-emerald-200/80 tabular-nums">
+          <div className="text-xs font-bold text-slate-600 space-y-1 pt-2 border-t border-slate-100 tabular-nums">
             <div className="flex justify-between">
-              <span>Entró en efectivo:</span>
-              <span>+{formatMXN(metricas.entradasEfectivo)}</span>
+              <span>Cobrado en efectivo:</span>
+              <span className="text-emerald-700">+{formatMXN(metricas.entradasEfectivo)}</span>
             </div>
             {(metricas.surtidoEfectivo > 0 || metricas.gastosEfectivo > 0) && (
-              <div className="flex justify-between text-red-700">
-                <span>Salió en surtido/gastos:</span>
+              <div className="flex justify-between text-red-600">
+                <span>Gastos / surtido:</span>
                 <span>-{formatMXN(metricas.surtidoEfectivo + metricas.gastosEfectivo)}</span>
               </div>
             )}
           </div>
         </div>
 
-        <div className="rounded-3xl bg-blue-50 border-2 border-blue-300 p-5 space-y-2">
-          <span className="text-xs font-black uppercase tracking-wider text-blue-900 block">
-            📲 Transferencias (En tu Banco)
-          </span>
-          <p className="text-3xl sm:text-4xl font-black tabular-nums text-blue-950">
+        <div className="rounded-3xl bg-white border border-slate-200/90 border-l-4 border-l-blue-500 p-5 space-y-2 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider text-blue-800">
+              Transferencias Banco
+            </span>
+            <Smartphone className="h-5 w-5 text-blue-600" />
+          </div>
+          <p className="text-3xl font-black tabular-nums text-slate-900">
             {formatMXN(metricas.transferenciaNeta)}
           </p>
-          <div className="text-xs font-bold text-blue-900/80 space-y-1 pt-2 border-t border-blue-200/80 tabular-nums">
+          <div className="text-xs font-bold text-slate-600 space-y-1 pt-2 border-t border-slate-100 tabular-nums">
             <div className="flex justify-between">
-              <span>Entró por transferencia:</span>
-              <span>+{formatMXN(metricas.entradasTransferencia)}</span>
+              <span>Recibido en banco:</span>
+              <span className="text-blue-700">+{formatMXN(metricas.entradasTransferencia)}</span>
             </div>
             {(metricas.surtidoTransferencia > 0 || metricas.gastosTransferencia > 0) && (
-              <div className="flex justify-between text-red-700">
-                <span>Salió por transferencia:</span>
+              <div className="flex justify-between text-red-600">
+                <span>Salidas por banco:</span>
                 <span>
                   -{formatMXN(metricas.surtidoTransferencia + metricas.gastosTransferencia)}
                 </span>
@@ -296,63 +308,65 @@ export const CorteView: React.FC = () => {
         </div>
       </div>
 
-      {/* RESUMEN RÁPIDO DEL TRABAJO DEL DÍA */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
+      {/* 4 Indicadores Operativos */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-2xs">
           <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-500">
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
-            <span>Ganancia Libre Estimada</span>
+            <TrendingUp className="h-4 w-4 text-emerald-600 shrink-0" />
+            <span className="truncate">Ganancia Libre</span>
           </div>
-          <p className="text-2xl font-black tabular-nums text-emerald-700 mt-1">
+          <p className="text-xl sm:text-2xl font-black tabular-nums text-emerald-700 mt-1">
             {formatMXN(metricas.utilidadEstimada)}
           </p>
-          <p className="text-[11px] text-slate-400">Descontando costo de piezas y gastos</p>
+          <p className="text-[11px] text-slate-400">Menos costo piezas y gastos</p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <span className="text-xs font-extrabold text-slate-500 block">
-            Mano de Obra Cobrada
-          </span>
-          <p className="text-2xl font-black tabular-nums text-slate-900 mt-1">
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-2xs">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-500">
+            <Wrench className="h-4 w-4 text-orange-500 shrink-0" />
+            <span className="truncate">Mano de Obra</span>
+          </div>
+          <p className="text-xl sm:text-2xl font-black tabular-nums text-slate-900 mt-1">
             {formatMXN(metricas.totalManoObra)}
           </p>
-          <p className="text-[11px] text-slate-400">De servicios del día</p>
+          <p className="text-[11px] text-slate-400">Servicios mecánicos</p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <span className="text-xs font-extrabold text-slate-500 block">
-            Refacciones Salidas
-          </span>
-          <p className="text-2xl font-black tabular-nums text-slate-900 mt-1">
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-2xs">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-500">
+            <Package className="h-4 w-4 text-slate-600 shrink-0" />
+            <span className="truncate">Piezas Vendidas</span>
+          </div>
+          <p className="text-xl sm:text-2xl font-black tabular-nums text-slate-900 mt-1">
             {formatQty(metricas.unidadesSalidas)} pzas
           </p>
           <p className="text-[11px] text-slate-400 tabular-nums">
-            {formatMXN(metricas.totalVentasRefacciones)} vendido en piezas
+            {formatMXN(metricas.totalVentasRefacciones)} en refacciones
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <span className="text-xs font-extrabold text-slate-500 block">
-            Compras para Surtir
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-2xs">
+          <span className="text-xs font-extrabold text-slate-500 block truncate">
+            Inversión en Surtido
           </span>
-          <p className="text-2xl font-black tabular-nums text-amber-700 mt-1">
+          <p className="text-xl sm:text-2xl font-black tabular-nums text-amber-700 mt-1">
             {formatMXN(metricas.surtidoTotalCosto)}
           </p>
           <p className="text-[11px] text-slate-400">
-            {resurtidosCompraDelDia.length} entrada(s) hoy
+            {resurtidosCompraDelDia.length} compra(s) de stock
           </p>
         </div>
       </div>
 
-      {/* LISTA DE OPERACIONES DEL DÍA */}
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3 shadow-2xs">
+      {/* Historial de Operaciones */}
+      <section className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 space-y-3 shadow-xs">
         <h2 className="text-base sm:text-lg font-black text-slate-900">
-          Operaciones Registradas ({movsDelDia.length})
+          Movimientos del Día ({movsDelDia.length})
         </h2>
 
         {movsDelDia.length === 0 ? (
-          <p className="text-sm text-slate-500 py-8 text-center">
-            Todavía no hay ventas, servicios ni gastos anotados en esta fecha.
+          <p className="text-sm text-slate-500 py-8 text-center font-medium">
+            No hay ventas, servicios ni gastos registrados en esta fecha.
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -374,7 +388,7 @@ export const CorteView: React.FC = () => {
                         {formatTimeShort(mov.fecha_hora)}
                       </span>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
+                        className={`px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase ${
                           cancelado
                             ? 'bg-slate-200 text-slate-600'
                             : esGasto
@@ -392,12 +406,12 @@ export const CorteView: React.FC = () => {
                               ? 'Servicio'
                               : 'Venta'}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
+                      <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">
                         {mov.metodo_pago === 'mixto'
                           ? `Efec ${formatMXN(mov.monto_efectivo)} + Transf ${formatMXN(mov.monto_transferencia)}`
                           : mov.metodo_pago === 'efectivo'
-                            ? '💵 Efectivo'
-                            : '📲 Transferencia'}
+                            ? 'Efectivo'
+                            : 'Transferencia'}
                       </span>
                     </div>
 
@@ -442,7 +456,7 @@ export const CorteView: React.FC = () => {
                       </span>
                       {mov.monto_mano_obra > 0 && !cancelado && (
                         <span className="block text-[11px] font-bold text-slate-500 tabular-nums">
-                          Mano de obra: {formatMXN(mov.monto_mano_obra)}
+                          M. Obra: {formatMXN(mov.monto_mano_obra)}
                         </span>
                       )}
                     </div>
@@ -453,15 +467,15 @@ export const CorteView: React.FC = () => {
                         onClick={() =>
                           void handleAnular(mov.id, mov.descripcion_servicio || mov.tipo)
                         }
-                        className="min-h-10 px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs flex items-center gap-1 active:scale-95"
+                        className="min-h-11 px-3.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-extrabold text-xs flex items-center gap-1.5 active:scale-95 transition"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        <span>Cancelar</span>
+                        <span>Anular</span>
                       </button>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-400">
                         <Ban className="h-3.5 w-3.5" />
-                        Cancelado
+                        Anulado
                       </span>
                     )}
                   </div>
@@ -470,29 +484,35 @@ export const CorteView: React.FC = () => {
             })}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* MODAL SENCILLO PARA ANOTAR UN GASTO */}
+      {/* Bottom-Sheet Modal para Registrar Gasto */}
       {gastoOpen && (
-        <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-xs p-0 sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 bg-slate-50">
-              <h2 className="text-lg font-black text-slate-900">
-                Anotar Gasto o Salida de Dinero
+        <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-xs p-0 sm:p-4">
+          <div className="animate-sheet-up w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <div className="sm:hidden carbon-header pt-2 flex justify-center">
+              <span className="h-1.5 w-11 rounded-full bg-white/25" />
+            </div>
+            <div className="flex items-center justify-between carbon-header px-5 py-3.5 text-white shrink-0">
+              <h2 className="text-base sm:text-lg font-black">
+                Registrar Salida o Gasto
               </h2>
               <button
                 type="button"
                 onClick={() => setGastoOpen(false)}
-                className="rounded-2xl bg-white border border-slate-200 p-2 text-slate-700"
+                className="h-11 w-11 rounded-xl bg-white/10 hover:bg-white/18 flex items-center justify-center text-white"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleGuardarGasto} className="p-5 space-y-4">
+            <form
+              onSubmit={handleGuardarGasto}
+              className="overflow-y-auto p-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            >
               <div>
-                <label className="block text-sm font-extrabold text-slate-800 mb-1">
-                  ¿Qué se compró o pagó? *
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Concepto del gasto *
                 </label>
                 <input
                   type="text"
@@ -500,14 +520,14 @@ export const CorteView: React.FC = () => {
                   autoFocus
                   value={gastoConcepto}
                   onChange={(e) => setGastoConcepto(e.target.value)}
-                  placeholder="Ej. Gasolina para lavar piezas, estopa, comida..."
+                  placeholder="Ej. Gasolina lavado, estopa, comida..."
                   className="w-full min-h-12 px-3.5 rounded-xl border-2 border-slate-300 font-bold focus:border-slate-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-extrabold text-slate-800 mb-1">
-                  ¿Cuánto dinero salió? ($) *
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Monto ($) *
                 </label>
                 <input
                   type="number"
@@ -517,37 +537,39 @@ export const CorteView: React.FC = () => {
                   required
                   value={gastoMonto}
                   onChange={(e) => setGastoMonto(e.target.value)}
-                  placeholder="Ej. 80"
+                  placeholder="0.00"
                   className="w-full min-h-13 px-3.5 rounded-xl border-2 border-red-300 text-2xl font-black tabular-nums focus:border-red-600 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold text-slate-600 mb-1.5">
-                  ¿De dónde salió ese dinero?
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Origen del dinero
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setGastoMetodo('efectivo')}
-                    className={`min-h-12 rounded-xl border-2 font-black text-sm ${
+                    className={`min-h-12 rounded-xl border-2 font-black text-sm flex items-center justify-center gap-1.5 ${
                       gastoMetodo === 'efectivo'
                         ? 'border-emerald-600 bg-emerald-50 text-emerald-950'
                         : 'border-slate-200 text-slate-600'
                     }`}
                   >
-                    💵 Del Efectivo
+                    <Banknote className="h-4 w-4 text-emerald-600" />
+                    <span>Efectivo</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setGastoMetodo('transferencia')}
-                    className={`min-h-12 rounded-xl border-2 font-black text-sm ${
+                    className={`min-h-12 rounded-xl border-2 font-black text-sm flex items-center justify-center gap-1.5 ${
                       gastoMetodo === 'transferencia'
                         ? 'border-blue-600 bg-blue-50 text-blue-950'
                         : 'border-slate-200 text-slate-600'
                     }`}
                   >
-                    📲 De Transferencia
+                    <Smartphone className="h-4 w-4 text-blue-600" />
+                    <span>Transferencia</span>
                   </button>
                 </div>
               </div>
@@ -555,9 +577,9 @@ export const CorteView: React.FC = () => {
               <button
                 type="submit"
                 disabled={savingGasto}
-                className="w-full min-h-14 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-base shadow-md"
+                className="w-full min-h-14 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-base shadow-md active:scale-[0.99]"
               >
-                {savingGasto ? 'Guardando...' : 'Guardar Salida de Dinero'}
+                {savingGasto ? 'Guardando...' : 'Confirmar Gasto'}
               </button>
             </form>
           </div>
