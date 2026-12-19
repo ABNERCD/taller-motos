@@ -3,6 +3,7 @@ import { Banknote, PackagePlus, ScanLine, Smartphone, X } from 'lucide-react';
 import type { MetodoPagoSimple, Refaccion, TipoResurtido } from '../types/models';
 import { registrarResurtido } from '../db/repository';
 import { formatMXN, formatQty } from '../lib/format';
+import { hapticTap, useModalBackHandler } from '../hooks/useModalBackHandler';
 
 interface ResurtidoModalProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ export const ResurtidoModal: React.FC<ResurtidoModalProps> = ({
   const [notas, setNotas] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useModalBackHandler(isOpen && Boolean(refaccion), onClose);
 
   useEffect(() => {
     if (!isOpen || !refaccion) return;
@@ -78,6 +81,7 @@ export const ResurtidoModal: React.FC<ResurtidoModalProps> = ({
         metodo_pago: tipo === 'compra' && metodoPago !== 'ninguno' ? metodoPago : null,
         notas
       });
+      hapticTap(25);
       onSaved?.(scanNext);
       onClose();
     } catch (err) {

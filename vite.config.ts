@@ -17,23 +17,52 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['moto-icon.svg'],
+      includeAssets: [
+        'moto-icon.svg',
+        'apple-touch-icon.png',
+        'pwa-192x192.png',
+        'pwa-512x512.png',
+        'maskable-icon-512x512.png'
+      ],
       manifest: {
-        name: 'Taller y Refaccionaria — Control y Punto de Venta',
-        short_name: 'Taller Motos',
+        id: '/',
+        name: 'Deus Bruce — Taller de Motos & Refaccionaria',
+        short_name: 'Deus Bruce',
         description:
-          'Control rápido de inventario con QR y código de barras, servicios, ventas y corte diario.',
-        theme_color: '#f97316',
-        background_color: '#f3f5f8',
+          'Punto de venta rápido, inventario con lector de código de barras/QR y corte diario para Deus Bruce.',
+        lang: 'es-MX',
+        theme_color: '#090d16',
+        background_color: '#090d16',
         display: 'standalone',
-        orientation: 'portrait-primary',
+        display_override: ['standalone', 'minimal-ui'],
+        orientation: 'any',
         start_url: '/',
+        scope: '/',
+        categories: ['business', 'productivity', 'finance'],
         icons: [
+          {
+            src: 'pwa-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: 'pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: 'maskable-icon-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
+          },
           {
             src: 'moto-icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable'
+            purpose: 'any'
           }
         ]
       },

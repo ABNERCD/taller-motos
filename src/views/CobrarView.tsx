@@ -30,6 +30,7 @@ import { formatMXN, formatQty, generateId, matchesSearch } from '../lib/format';
 import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import { RefaccionFormModal } from '../components/RefaccionFormModal';
 import { playScanBeep, useUsbBarcodeScanner } from '../hooks/useUsbBarcodeScanner';
+import { hapticTap, useModalBackHandler } from '../hooks/useModalBackHandler';
 
 interface ItemCarritoConCatalogo extends ItemCarrito {
   guardar_en_catalogo?: boolean;
@@ -65,6 +66,7 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
   // Pago
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('efectivo');
   const [efectivoMixto, setEfectivoMixto] = useState('');
+  const [billeteRecibido, setBilleteRecibido] = useState('');
   const [notas, setNotas] = useState('');
 
   // Concepto libre al vuelo
@@ -79,6 +81,8 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
   const [newPieceModalOpen, setNewPieceModalOpen] = useState(false);
   const [unknownCodeModal, setUnknownCodeModal] = useState<string | null>(null);
 
+  useModalBackHandler(mobileTicketOpen, () => setMobileTicketOpen(false));
+
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: 'ok' | 'warn' | 'err';
@@ -86,6 +90,7 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
   } | null>(null);
 
   const agregarRefaccionAlCarrito = (ref: Refaccion) => {
+    hapticTap(14);
     setCarrito((prev) => {
       const idx = prev.findIndex((it) => it.refaccion_id === ref.id);
       if (idx >= 0) {
@@ -236,6 +241,7 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
     setManoObra('');
     setMetodoPago('efectivo');
     setEfectivoMixto('');
+    setBilleteRecibido('');
     setNotas('');
     setMobileTicketOpen(false);
   };
@@ -292,6 +298,7 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
         }))
       });
 
+      hapticTap([35, 25, 65]);
       playScanBeep();
       const resumenCobro = formatMXN(granTotal);
       limpiarCuenta();
@@ -440,32 +447,78 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
         </div>
 
         {metodoPago !== 'mixto' ? (
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMetodoPago('efectivo')}
-              className={`min-h-13 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] ${
-                metodoPago === 'efectivo'
-                  ? 'border-emerald-600 bg-emerald-50 text-emerald-950 shadow-2xs'
-                  : 'border-slate-200 bg-white text-slate-600'
-              }`}
-            >
-              <Banknote className="h-5 w-5 text-emerald-600 shrink-0" />
-              <span>Efectivo</span>
-            </button>
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  hapticTap(12);
+                  setMetodoPago('efectivo');
+                }}
+                className={`min-h-13 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] ${
+                  metodoPago === 'efectivo'
+                    ? 'border-emerald-600 bg-emerald-50 text-emerald-950 shadow-2xs'
+                    : 'border-slate-200 bg-white text-slate-600'
+                }`}
+              >
+                <Banknote className="h-5 w-5 text-emerald-600 shrink-0" />
+                <span>Efectivo</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setMetodoPago('transferencia')}
-              className={`min-h-13 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] ${
-                metodoPago === 'transferencia'
-                  ? 'border-blue-600 bg-blue-50 text-blue-950 shadow-2xs'
-                  : 'border-slate-200 bg-white text-slate-600'
-              }`}
-            >
-              <Smartphone className="h-5 w-5 text-blue-600 shrink-0" />
-              <span>Transferencia</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  hapticTap(12);
+                  setMetodoPago('transferencia');
+                }}
+                className={`min-h-13 rounded-2xl border-2 font-black text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] ${
+                  metodoPago === 'transferencia'
+                    ? 'border-blue-600 bg-blue-50 text-blue-950 shadow-2xs'
+                    : 'border-slate-200 bg-white text-slate-600'
+                }`}
+              >
+                <Smartphone className="h-5 w-5 text-blue-600 shrink-0" />
+                <span>Transferencia</span>
+              </button>
+            </div>
+
+            {metodoPago === 'efectivo' && granTotal > 0 && (
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-extrabold text-slate-500">
+                    Paga con $
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    value={billeteRecibido}
+                    onChange={(e) => setBilleteRecibido(e.target.value)}
+                    placeholder={String(Math.ceil(granTotal / 50) * 50)}
+                    className="w-20 min-h-9 px-2 rounded-lg bg-white border border-slate-300 text-xs font-black tabular-nums focus:border-emerald-600 focus:outline-none"
+                  />
+                  {[100, 200, 500]
+                    .filter((b) => b >= granTotal)
+                    .slice(0, 2)
+                    .map((b) => (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={() => setBilleteRecibido(String(b))}
+                        className="min-h-9 px-2 rounded-lg bg-white border border-slate-200 text-[11px] font-black text-slate-700 active:scale-95 tabular-nums"
+                      >
+                        ${b}
+                      </button>
+                    ))}
+                </div>
+
+                {Number(billeteRecibido) >= granTotal && (
+                  <span className="text-xs font-black text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-lg tabular-nums">
+                    Cambio: {formatMXN(Number(billeteRecibido) - granTotal)}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-200 grid grid-cols-2 gap-2.5">
@@ -550,7 +603,7 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
       )}
 
       {/* Selector Compacto de Modo (1 sola mano, sin desperdiciar pantalla en móvil) */}
-      <div className="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs grid grid-cols-2 gap-1.5">
+      <div className="deus-card p-1.5 rounded-2xl grid grid-cols-2 gap-1.5">
         <button
           type="button"
           onClick={() => setModo('venta')}
@@ -666,7 +719,7 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* COLUMNA IZQUIERDA: Escáner, Búsqueda y Catálogo */}
         <div className="lg:col-span-7 space-y-3.5">
-          <div className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-3.5">
+          <div className="deus-card rounded-3xl p-4 sm:p-5 space-y-3.5">
             {/* Barra de Escaneo Principal + Acciones Rápidas */}
             <div className="grid grid-cols-12 gap-2">
               <button
@@ -944,7 +997,7 @@ export const CobrarView: React.FC<CobrarViewProps> = ({ onGoToInventario }) => {
           ref={ticketRef}
           className="lg:col-span-5 lg:sticky lg:top-20 scroll-mt-20"
         >
-          <div className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs">
+          <div className="deus-card rounded-3xl p-4 sm:p-5">
             {renderCheckoutContent()}
           </div>
         </div>

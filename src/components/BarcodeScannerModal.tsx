@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react';
 import { playScanBeep } from '../hooks/useUsbBarcodeScanner';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 
 interface BarcodeScannerModalProps {
   isOpen: boolean;
@@ -190,6 +191,13 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
       videoRef.current.srcObject = null;
     }
   }, []);
+
+  const handleSafeClose = useCallback(() => {
+    stopActiveStream();
+    onClose();
+  }, [onClose, stopActiveStream]);
+
+  useModalBackHandler(isOpen, handleSafeClose);
 
   const triggerDetectionSuccess = useCallback(
     (code: string) => {
@@ -714,10 +722,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
           <button
             type="button"
-            onClick={() => {
-              stopActiveStream();
-              onClose();
-            }}
+            onClick={handleSafeClose}
             className="h-12 w-12 rounded-2xl bg-white/10 hover:bg-white/18 text-white flex items-center justify-center active:scale-95 shrink-0 transition"
             aria-label="Cerrar escáner"
           >

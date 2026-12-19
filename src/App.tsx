@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
   CloudUpload,
   Lock,
   Package,
+  RefreshCw,
   Settings,
   ShoppingCart,
   Wallet,
@@ -16,11 +17,13 @@ import { CobrarView } from './views/CobrarView';
 import { InventarioView } from './views/InventarioView';
 import { CorteView } from './views/CorteView';
 import { ConfigSyncModal, getStoredPin } from './components/ConfigSyncModal';
+import { InstallAppBanner } from './components/InstallAppBanner';
 import {
   MotoBrandLogo,
   getWorkshopBrand,
   type WorkshopBrand
 } from './components/MotoBrandLogo';
+import { hapticTap } from './hooks/useModalBackHandler';
 
 export type TabKey = 'cobrar' | 'inventario' | 'surtir' | 'corte';
 
@@ -28,6 +31,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('cobrar');
   const [configOpen, setConfigOpen] = useState(false);
   const [brand, setBrand] = useState<WorkshopBrand>(() => getWorkshopBrand());
+  const [syncingNow, setSyncingNow] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -49,27 +53,36 @@ export const App: React.FC = () => {
 
   const pendingSyncCount = useLiveQuery(() => db.sync_queue.count(), [], 0);
 
+  const runQuickSync = useCallback(async () => {
+    if (syncingNow) return;
+    setSyncingNow(true);
+    try {
+      await flushSyncQueue();
+      await pullFromSupabase();
+    } catch {
+      // Silencioso en modo offline o sin DATABASE_URL
+    } finally {
+      setSyncingNow(false);
+    }
+  }, [syncingNow]);
+
   useEffect(() => {
     const goOnline = () => {
       setIsOnline(true);
-      void flushSyncQueue()
-        .then(() => pullFromSupabase())
-        .catch(() => undefined);
+      void runQuickSync();
     };
     const goOffline = () => setIsOnline(false);
 
     window.addEventListener('online', goOnline);
     window.addEventListener('offline', goOffline);
 
-    void flushSyncQueue()
-      .then(() => pullFromSupabase())
-      .catch(() => undefined);
+    void runQuickSync();
 
     return () => {
       window.removeEventListener('online', goOnline);
       window.removeEventListener('offline', goOffline);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refreshSettingsState = () => {
     const nextPin = getStoredPin();
@@ -78,13 +91,22 @@ export const App: React.FC = () => {
     setBrand(getWorkshopBrand());
   };
 
+  const handleTabChange = (nextTab: TabKey) => {
+    if (nextTab === activeTab) return;
+    hapticTap(12);
+    setActiveTab(nextTab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
     if (pinAttempt === storedPin) {
+      hapticTap(25);
       setLocked(false);
       setPinAttempt('');
       setPinError(false);
     } else {
+      hapticTap([40, 30, 40]);
       setPinError(true);
       setPinAttempt('');
     }
@@ -92,22 +114,22 @@ export const App: React.FC = () => {
 
   if (locked && storedPin) {
     return (
-      <div className="min-h-screen carbon-header text-white flex items-center justify-center p-4">
+      <div className="min-h-dvh carbon-header text-white flex items-center justify-center p-4">
         <form
           onSubmit={handleUnlock}
-          className="w-full max-w-sm rounded-3xl bg-slate-900/95 border border-white/10 p-7 text-center space-y-5 shadow-2xl"
+          className="animate-sheet-up w-full max-w-sm rounded-3xl bg-slate-900/95 border border-orange-500/25 p-7 text-center space-y-5 shadow-2xl"
         >
           <div className="flex flex-col items-center gap-3">
             <MotoBrandLogo size="lg" />
             <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-orange-400">
+              <span className="text-xs font-black uppercase tracking-[0.2em] text-orange-400">
                 {brand.name}
               </span>
               <h1 className="text-2xl font-black text-white mt-0.5">
-                Acceso con PIN
+                Pantalla Protegida
               </h1>
               <p className="text-xs text-slate-400 mt-1">
-                Ingresa tu código de 4 dígitos para abrir caja
+                Ingresa tu PIN de 4 dígitos para operar
               </p>
             </div>
           </div>
@@ -123,12 +145,12 @@ export const App: React.FC = () => {
               setPinAttempt(e.target.value);
             }}
             placeholder="••••"
-            className="w-full min-h-15 rounded-2xl bg-slate-950 border-2 border-slate-700 text-center text-3xl font-black tracking-[0.5em] text-white focus:border-orange-500 focus:outline-none"
+            className="w-full min-h-15 rounded-2xl bg-slate-950 border-2 border-slate-700 text-center text-3xl font-black tracking-[0.5em] text-white focus:border-orange-500 focus:outline-none transition"
           />
 
           {pinError && (
-            <p className="text-xs font-extrabold text-red-400 bg-red-950/50 border border-red-800/60 rounded-xl py-2 px-3">
-              PIN incorrecto, intenta nuevamente.
+            <p className="text-xs font-extrabold text-red-300 bg-red-950/60 border border-red-800/60 rounded-xl py-2 px-3 animate-fade-slide">
+              PIN incorrecto, intenta de nuevo.
             </p>
           )}
 
@@ -136,7 +158,7 @@ export const App: React.FC = () => {
             type="submit"
             className="w-full min-h-14 rounded-2xl bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-black text-base shadow-lg active:scale-[0.98] transition"
           >
-            Desbloquear Taller
+            Abrir {brand.name}
           </button>
         </form>
       </div>
@@ -171,19 +193,19 @@ export const App: React.FC = () => {
     },
     {
       key: 'corte',
-      label: 'Corte Diario',
+      label: 'Corte y Finanzas',
       mobileLabel: 'Mi Corte',
       icon: <Wallet className="h-5 w-5" />
     }
   ];
 
   return (
-    <div className="min-h-screen flex flex-col text-slate-900">
-      {/* Cabecera Superior Estilo Motorsport Industrial */}
-      <header className="sticky top-0 z-30 carbon-header text-white shadow-md">
-        <div className="h-1 w-full bg-gradient-to-r from-orange-500 via-red-500 to-amber-400" />
+    <div className="min-h-dvh flex flex-col text-slate-900">
+      {/* Cabecera Superior Deus Bruce (Respeta notch superior en modo PWA standalone) */}
+      <header className="sticky top-0 z-30 carbon-header text-white shadow-[0_4px_20px_rgba(9,13,22,0.28)] pt-[env(safe-area-inset-top)]">
+        <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600" />
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-          {/* Emblema y Marca del Taller */}
+          {/* Identidad Deus Bruce */}
           <div className="flex items-center gap-3 min-w-0">
             <MotoBrandLogo size="md" />
             <div className="min-w-0">
@@ -191,7 +213,7 @@ export const App: React.FC = () => {
                 <span className="font-black text-base sm:text-lg tracking-tight text-white truncate">
                   {brand.name}
                 </span>
-                <span className="hidden lg:inline-flex items-center px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-slate-200 text-[11px] font-bold truncate max-w-[180px]">
+                <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-400/25 text-orange-300 text-[11px] font-extrabold truncate max-w-[200px]">
                   {brand.subtitle}
                 </span>
               </div>
@@ -200,13 +222,15 @@ export const App: React.FC = () => {
                 {!isOnline ? (
                   <span className="inline-flex items-center gap-1 text-amber-300">
                     <WifiOff className="h-3 w-3 shrink-0" />
-                    <span className="truncate">Sin red · Guardado local activo</span>
+                    <span className="truncate">Offline · Guardado seguro en teléfono</span>
                   </span>
-                ) : pendingSyncCount > 0 ? (
+                ) : pendingSyncCount > 0 || syncingNow ? (
                   <span className="inline-flex items-center gap-1 text-amber-300">
                     <CloudUpload className="h-3 w-3 shrink-0 animate-pulse" />
                     <span className="truncate">
-                      Subiendo {pendingSyncCount} cambio(s)...
+                      {syncingNow
+                        ? 'Sincronizando nube...'
+                        : `${pendingSyncCount} cambio(s) por subir`}
                     </span>
                   </span>
                 ) : (
@@ -219,16 +243,19 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          {/* Navegación Principal en Tablet / PC */}
-          <nav className="hidden md:flex items-center gap-1 bg-white/6 p-1.5 rounded-2xl border border-white/10">
+          {/* Navegación Escritorio / Laptop Admin */}
+          <nav
+            aria-label="Navegación escritorio"
+            className="hidden md:flex items-center gap-1 bg-white/6 p-1.5 rounded-2xl border border-white/10"
+          >
             {navItems.map((item) => {
               const active = activeTab === item.key;
               return (
                 <button
                   key={item.key}
                   type="button"
-                  onClick={() => setActiveTab(item.key)}
-                  className={`relative min-h-11 px-4 rounded-xl text-xs lg:text-sm font-extrabold flex items-center gap-2 transition ${
+                  onClick={() => handleTabChange(item.key)}
+                  className={`relative min-h-11 px-4 rounded-xl text-xs lg:text-sm font-extrabold flex items-center gap-2 transition active:scale-[0.98] ${
                     active
                       ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white shadow-md'
                       : 'text-slate-300 hover:text-white hover:bg-white/8'
@@ -238,10 +265,8 @@ export const App: React.FC = () => {
                   <span>{item.label}</span>
                   {item.badge !== undefined && item.badge > 0 && (
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[11px] font-black tabular-nums leading-none ${
-                        active
-                          ? 'bg-white text-red-700'
-                          : 'bg-red-500 text-white'
+                      className={`px-1.5 py-0.5 rounded-full text-[11px] font-black tabular-nums leading-none animate-pop ${
+                        active ? 'bg-white text-red-700' : 'bg-red-500 text-white'
                       }`}
                     >
                       {item.badge}
@@ -252,49 +277,77 @@ export const App: React.FC = () => {
             })}
           </nav>
 
-          {/* Acciones Rápidas: Bloqueo PIN y Ajustes */}
+          {/* Controles Rápidos: Sincronizar, Bloquear y Ajustes */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={!isOnline || syncingNow}
+              onClick={() => {
+                hapticTap(15);
+                void runQuickSync();
+              }}
+              className="h-11 w-11 rounded-xl border border-white/12 bg-white/8 hover:bg-white/14 disabled:opacity-45 flex items-center justify-center text-slate-200 active:scale-95 transition"
+              title="Sincronizar teléfono y laptop ahora"
+              aria-label="Sincronizar ahora"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${
+                  syncingNow ? 'animate-spin text-orange-400' : 'text-slate-200'
+                }`}
+              />
+            </button>
+
             {storedPin && (
               <button
                 type="button"
-                onClick={() => setLocked(true)}
-                className="h-12 w-12 rounded-xl border border-white/12 bg-white/8 hover:bg-white/14 flex items-center justify-center text-slate-200 active:scale-95 transition"
+                onClick={() => {
+                  hapticTap(15);
+                  setLocked(true);
+                }}
+                className="h-11 w-11 rounded-xl border border-white/12 bg-white/8 hover:bg-white/14 flex items-center justify-center text-slate-200 active:scale-95 transition"
                 title="Bloquear pantalla"
                 aria-label="Bloquear pantalla"
               >
-                <Lock className="h-4.5 w-4.5" />
+                <Lock className="h-4 w-4" />
               </button>
             )}
+
             <button
               type="button"
-              onClick={() => setConfigOpen(true)}
-              className="relative h-12 px-3.5 rounded-xl border border-white/12 bg-white/8 hover:bg-white/14 flex items-center gap-2 text-xs sm:text-sm font-extrabold text-white active:scale-95 transition"
-              title="Marca, Nube, Respaldo y PIN"
+              onClick={() => {
+                hapticTap(15);
+                setConfigOpen(true);
+              }}
+              className="relative h-11 px-3 rounded-xl border border-white/12 bg-white/8 hover:bg-white/14 flex items-center gap-2 text-xs sm:text-sm font-extrabold text-white active:scale-95 transition"
+              title="Ajustes, Instalación App y Nube"
             >
               <Settings className="h-4.5 w-4.5 text-orange-400" />
               <span className="hidden sm:inline">Ajustes</span>
               {pendingSyncCount > 0 && (
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400 absolute top-2 right-2" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400 absolute top-1.5 right-1.5" />
               )}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Contenido Principal */}
-      <main className="flex-1 w-full">
+      {/* Banner inteligente para instalar Deus Bruce como App Nativa en Android / iOS */}
+      <InstallAppBanner />
+
+      {/* Área de Trabajo con Transición Suave */}
+      <main key={activeTab} className="flex-1 w-full animate-fade-slide">
         {activeTab === 'cobrar' && (
-          <CobrarView onGoToInventario={() => setActiveTab('inventario')} />
+          <CobrarView onGoToInventario={() => handleTabChange('inventario')} />
         )}
         {activeTab === 'inventario' && <InventarioView onlyLowStockDefault={false} />}
         {activeTab === 'surtir' && <InventarioView onlyLowStockDefault={true} />}
         {activeTab === 'corte' && <CorteView />}
       </main>
 
-      {/* Barra Inferior Móvil (Optimizada para pulgar, áreas táctiles >= 48px) */}
+      {/* Dock Inferior Nativo para Android / iOS (Zona del pulgar >= 54px) */}
       <nav
-        aria-label="Navegación principal móvil"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/96 backdrop-blur-md border-t border-white/10 shadow-[0_-8px_24px_rgba(2,6,23,0.28)] pb-[env(safe-area-inset-bottom)]"
+        aria-label="Navegación móvil"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#090d16]/97 backdrop-blur-md border-t border-white/12 shadow-[0_-10px_28px_rgba(2,6,23,0.38)] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4 px-1.5 py-1.5 gap-1">
           {navItems.map((item) => {
@@ -303,20 +356,20 @@ export const App: React.FC = () => {
               <button
                 key={item.key}
                 type="button"
-                onClick={() => setActiveTab(item.key)}
+                onClick={() => handleTabChange(item.key)}
                 className={`relative min-h-14 flex flex-col items-center justify-center gap-1 rounded-2xl transition active:scale-95 ${
                   active
-                    ? 'bg-gradient-to-b from-orange-500/22 to-red-600/15 text-orange-400 font-black ring-1 ring-orange-500/40'
+                    ? 'bg-gradient-to-b from-orange-500/24 to-red-600/14 text-orange-400 font-black ring-1 ring-orange-500/40'
                     : 'text-slate-400 hover:text-slate-200 font-bold'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-0 inset-x-5 h-0.5 rounded-full bg-gradient-to-r from-orange-400 to-red-500" />
+                  <span className="absolute top-0 inset-x-5 h-0.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500" />
                 )}
                 <div className="relative">
                   {item.icon}
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-3.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-black flex items-center justify-center tabular-nums shadow">
+                    <span className="absolute -top-1.5 -right-3.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-black flex items-center justify-center tabular-nums shadow animate-pop">
                       {item.badge}
                     </span>
                   )}

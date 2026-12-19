@@ -12,16 +12,18 @@
   }
 
   body {
-    background-color: #eef2f6;
+    background-color: #edf1f7;
     background-image:
-      radial-gradient(at 0% 0%, rgba(249, 115, 22, 0.06) 0px, transparent 48%),
-      radial-gradient(at 100% 0%, rgba(15, 23, 42, 0.05) 0px, transparent 45%);
+      radial-gradient(at 0% 0%, rgba(249, 115, 22, 0.08) 0px, transparent 46%),
+      radial-gradient(at 100% 0%, rgba(15, 23, 42, 0.06) 0px, transparent 42%),
+      radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.04) 0px, transparent 50%);
     background-attachment: fixed;
-    color: #0b1120;
+    color: #090d16;
     overscroll-behavior-y: contain;
+    overflow-x: hidden;
   }
 
-  /* Evitar auto-zoom en iOS/Android al enfocar inputs (mínimo 16px) */
+  /* Evitar auto-zoom involuntario en Android e iOS al enfocar campos */
   input,
   select,
   textarea {
@@ -39,7 +41,7 @@
   }
 }
 
-/* Ocultar scrollbars en tiras de categorías táctiles */
+/* Ocultar scrollbars en carruseles táctiles */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -48,37 +50,70 @@
   scrollbar-width: none;
 }
 
-/* Patrón sutil tipo fibra de carbono industrial para cabeceras oscuras */
+/* Acabado obsidiana + fibra de carbono Deus Bruce */
 .carbon-header {
-  background-color: #0b1120;
+  background-color: #090d16;
   background-image:
-    linear-gradient(135deg, rgba(249, 115, 22, 0.14) 0%, rgba(220, 38, 38, 0.06) 42%, transparent 75%),
-    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 0);
+    linear-gradient(125deg, rgba(249, 115, 22, 0.16) 0%, rgba(220, 38, 38, 0.07) 38%, rgba(9, 13, 22, 0) 72%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0);
   background-size: 100% 100%, 14px 14px;
 }
 
-/* Línea láser animada para el visor horizontal 1D + QR */
+.carbon-surface {
+  background-color: #0d1321;
+  background-image:
+    linear-gradient(135deg, rgba(251, 146, 60, 0.14) 0%, rgba(15, 23, 42, 0.4) 65%),
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size: 100% 100%, 16px 16px;
+}
+
+/* Tarjeta elevada con acabado limpio bajo luz intensa de taller */
+.deus-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow:
+    0 1px 2px rgba(9, 13, 22, 0.04),
+    0 6px 18px -6px rgba(9, 13, 22, 0.06);
+}
+
+/* Línea láser animada para códigos de barras 1D y QR */
 @keyframes laserScan {
   0%,
   100% {
-    top: 14%;
+    top: 13%;
     opacity: 0.65;
   }
   50% {
-    top: 84%;
+    top: 85%;
     opacity: 1;
   }
 }
 
 .animate-laser {
-  animation: laserScan 1.9s ease-in-out infinite;
+  animation: laserScan 1.85s ease-in-out infinite;
 }
 
-/* Animación suave de entrada para bottom-sheets en móvil */
+/* Entrada tipo resorte para hojas deslizables (Android / iOS bottom-sheets) */
 @keyframes sheetUp {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(22px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Transición fluida entre pestañas y avisos */
+@keyframes fadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -86,6 +121,32 @@
   }
 }
 
-.animate-sheet-up {
-  animation: sheetUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+.animate-fade-slide {
+  animation: fadeSlide 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Pulso táctil al actualizar contadores */
+@keyframes badgePop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-pop {
+  animation: badgePop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-laser,
+  .animate-sheet-up,
+  .animate-fade-slide,
+  .animate-pop {
+    animation: none !important;
+  }
 }

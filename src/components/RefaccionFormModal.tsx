@@ -15,6 +15,7 @@ import { darDeBajaRefaccion, upsertRefaccion } from '../db/repository';
 import { formatMXN } from '../lib/format';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { playScanBeep, useUsbBarcodeScanner } from '../hooks/useUsbBarcodeScanner';
+import { hapticTap, useModalBackHandler } from '../hooks/useModalBackHandler';
 
 interface RefaccionFormModalProps {
   isOpen: boolean;
@@ -46,6 +47,8 @@ export const RefaccionFormModal: React.FC<RefaccionFormModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
+
+  useModalBackHandler(isOpen, onClose);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -123,6 +126,7 @@ export const RefaccionFormModal: React.FC<RefaccionFormModalProps> = ({
         stock_minimo: Number(stockMinimo || 0)
       });
       onSaved(saved, scanNext);
+      hapticTap(25);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al guardar la refacción');

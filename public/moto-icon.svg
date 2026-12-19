@@ -1,27 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1e293b"/>
-      <stop offset="100%" stop-color="#090d16"/>
+    <linearGradient id="dbBg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172033"/>
+      <stop offset="55%" stop-color="#0b101d"/>
+      <stop offset="100%" stop-color="#060911"/>
     </linearGradient>
-    <linearGradient id="accentGrad" x1="16" y1="20" x2="112" y2="108" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#f97316"/>
+    <linearGradient id="dbCopper" x1="24" y1="24" x2="232" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="50%" stop-color="#f97316"/>
       <stop offset="100%" stop-color="#dc2626"/>
     </linearGradient>
+    <linearGradient id="dbGold" x1="40" y1="36" x2="216" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
   </defs>
-  <rect width="128" height="128" rx="30" fill="url(#bgGrad)"/>
-  <rect x="5" y="5" width="118" height="118" rx="26" stroke="url(#accentGrad)" stroke-width="3.5" stroke-opacity="0.85"/>
-  <!-- Franja racing superior -->
-  <path d="M22 24H68L58 34H22V24Z" fill="url(#accentGrad)"/>
-  <path d="M74 24H86L76 34H64L74 24Z" fill="#fbbf24"/>
-  <!-- Ruedas de motocicleta -->
-  <circle cx="34" cy="86" r="16" stroke="url(#accentGrad)" stroke-width="7"/>
-  <circle cx="34" cy="86" r="5" fill="#fbbf24"/>
-  <circle cx="94" cy="86" r="16" stroke="url(#accentGrad)" stroke-width="7"/>
-  <circle cx="94" cy="86" r="5" fill="#fbbf24"/>
-  <!-- Chasis deportivo y manubrio -->
-  <path d="M34 86L52 56H76L94 86" stroke="#f8fafc" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M52 56L65 78H86" stroke="#fbbf24" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M74 56L81 42H95" stroke="#f8fafc" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M45 56H32L25 49" stroke="#f8fafc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Base Carbono -->
+  <rect width="256" height="256" rx="56" fill="url(#dbBg)"/>
+  <rect x="10" y="10" width="236" height="236" rx="48" stroke="url(#dbCopper)" stroke-width="5" stroke-opacity="0.9"/>
+  <rect x="18" y="18" width="220" height="220" rx="41" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.1"/>
+
+  <!-- Franjas Racing Deus Bruce -->
+  <path d="M40 42H134L116 60H40V42Z" fill="url(#dbCopper)"/>
+  <path d="M144 42H172L154 60H126L144 42Z" fill="url(#dbGold)"/>
+  <path d="M182 42H198L180 60H164L182 42Z" fill="#ffffff" fill-opacity="0.85"/>
+
+  <!-- Silueta Café Racer / Custom Moto -->
+  <circle cx="68" cy="170" r="31" stroke="url(#dbCopper)" stroke-width="13"/>
+  <circle cx="68" cy="170" r="10" fill="url(#dbGold)"/>
+  <circle cx="188" cy="170" r="31" stroke="url(#dbCopper)" stroke-width="13"/>
+  <circle cx="188" cy="170" r="10" fill="url(#dbGold)"/>
+
+  <!-- Chasis y tanque -->
+  <path d="M68 170L104 110H154L188 170" stroke="#f8fafc" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M96 110C108 96 138 95 154 110H104" fill="url(#dbCopper)"/>
+  <path d="M104 110L130 156H172" stroke="url(#dbGold)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M150 110L164 82H190" stroke="#f8fafc" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M92 110H62L48 98" stroke="#f8fafc" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Placa inferior DB -->
+  <rect x="86" y="206" width="84" height="22" rx="11" fill="#1e293b" stroke="url(#dbGold)" stroke-width="2"/>
+  <text x="128" y="221" text-anchor="middle" fill="#fde68a" font-family="Arial, sans-serif" font-weight="900" font-size="13" letter-spacing="2">DEUS</text>
 </svg>
